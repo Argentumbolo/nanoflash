@@ -235,9 +235,6 @@ impl<P: PortProvider> AvrBackend<'_, P> {
                 PROGRAM_TIMEOUT,
             )
             .await?;
-            if region.size > 0 {
-                report(progress, Stage::Erasing, 0, region.size, region.size);
-            }
             return Ok(());
         }
         let mut offset = region.offset;

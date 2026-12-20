@@ -3,11 +3,12 @@
 // wiring bootloader, Caterina); behaviour references only, no code is taken from any of them.
 
 //! The AVR backend: the STK500v1 (Optiboot, ATmegaBOOT), STK500v2 (the wiring bootloader of the
-//! Mega 2560) and AVR109 (Caterina) bootloaders of Arduino's boards.
+//! Mega 2560) and AVR109 (Caterina) bootloaders and the JTAG2UPDI bridge of the Nano Every.
 //!
 //! STK500v1 and STK500v2 boards are reset into their bootloader by a pulse on DTR and RTS, which
 //! the USB-serial chip of the board passes to the RESET pin through a capacitor; AVR109 boards
-//! run their USB in the sketch and are reset by the 1200-baud touch.
+//! run their USB in the sketch and are reset by the 1200-baud touch; the Nano Every (JTAG2UPDI)
+//! starts the UPDI firmware of its USB bridge on the same USB identity after the 1200-baud touch.
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -96,12 +97,12 @@ const EXCERPT_LENGTH: usize = 16;
 #[derive(Debug, Clone, Default)]
 pub struct AvrOptions {
     /// On STK500v1 and STK500v2, the baud rate of the bootloader: by default 115200, then 57600
-    /// on STK500v1. Ignored on AVR109, whose bootloader talks over USB; it is then reported
-    /// through `Progress::message`.
+    /// on STK500v1. Ignored on AVR109 (whose bootloader talks over USB) and on JTAG2UPDI (which
+    /// uses 115200 baud); it is then reported through `Progress::message`.
     pub baud_rate: Option<u32>,
-    /// On AVR109, the USB identities the board shows in its bootloader, waited for after the
-    /// 1200-baud touch. When none matches the sketch's, the first is used; when the list is
-    /// empty, the built-in rules of Arduino's and SparkFun's boards apply.
+    /// On AVR109 and JTAG2UPDI, the USB identities the board shows in its bootloader or bridge,
+    /// waited for after the 1200-baud touch. When none matches the sketch's, the first is used;
+    /// when the list is empty, the built-in rules of Arduino's and SparkFun's boards apply.
     pub bootloader_devices: Vec<DeviceFilter>,
 }
 
@@ -261,10 +262,10 @@ pub(crate) fn excerpt(bytes: &[u8]) -> String {
 }
 
 impl<'p, P: PortProvider> AvrBackend<'p, P> {
-    /// A backend speaking `protocol` over `port`, which `provider` can reopen once an AVR109
-    /// board re-enumerates into its bootloader. Without a `reset`, STK500v1 and STK500v2 pulse
-    /// DTR and RTS and AVR109 uses `touch-1200`; `none` and `custom` apply to the three, and
-    /// `touch-1200` to AVR109.
+    /// A backend speaking `protocol` over `port`, which `provider` can reopen once an AVR109 or
+    /// JTAG2UPDI board re-enumerates into its bootloader or bridge. Without a `reset`, STK500v1
+    /// and STK500v2 pulse DTR and RTS and AVR109 and JTAG2UPDI use `touch-1200`; `none` and
+    /// `custom` apply to all four, and `touch-1200` to AVR109 and JTAG2UPDI.
     pub fn new(
         protocol: Protocol,
         port: P::Port,
@@ -320,11 +321,13 @@ impl<'p, P: PortProvider> AvrBackend<'p, P> {
         self.port.as_mut().ok_or_else(disconnected)
     }
 
-    /// Resets the board into its bootloader, synchronises with it and reads the signature of
-    /// the chip. STK500v1 tries the requested baud rate, or 115200 then 57600, with two resets
-    /// of three `STK_GET_SYNC` each; STK500v2 resets three times for `CMD_SIGN_ON`; AVR109
-    /// touches the sketch unless the port is the bootloader's already, and reports a requested
-    /// baud rate through `progress.message` as ignored.
+    /// Resets the board into its bootloader or bridge, synchronises with it and reads the
+    /// signature of the chip. STK500v1 tries the requested baud rate, or 115200 then 57600, with
+    /// two resets of three `STK_GET_SYNC` each; STK500v2 resets three times for `CMD_SIGN_ON`;
+    /// AVR109 touches the sketch unless the port is the bootloader's already, and reports a
+    /// requested baud rate through `progress.message` as ignored; JTAG2UPDI touches the sketch
+    /// unless the reset is `none`, opens the bridge at 115200 baud (reporting a requested baud
+    /// rate through `progress.message`), and tries `CMND_SIGN_ON` up to ten times.
     pub async fn connect(&mut self, progress: &mut dyn Progress) -> Result<ChipInformation, Error> {
         self.session = None;
         let (signature, baud_rate) = match self.dialect {

@@ -20,7 +20,7 @@ pub struct Chip {
 }
 
 /// The chips of the supported boards: the Uno and the Nano, the Mega 2560, the Leonardo and the
-/// Micro.
+/// Micro, and the Nano Every.
 pub const CHIPS: [Chip; 4] = [
     Chip {
         name: "atmega328p",

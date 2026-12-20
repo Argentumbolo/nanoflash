@@ -139,7 +139,7 @@ size = "24 KiB"
 | --- | --- |
 | `espressif-classic` | DTR and RTS through a UART bridge, as on most ESP32 boards. |
 | `espressif-usb-serial-jtag` | The USB-Serial-JTAG peripheral of the ESP32-S3, ESP32-C3 and later chips. |
-| `touch-1200` | Open the port at 1200 baud and clear DTR: the sketch restarts into its bootloader, which appears as another USB device. SAM-BA, AVR109 and JTAG2UPDI boards. |
+| `touch-1200` | Open the port at 1200 baud and clear DTR: the sketch restarts into its bootloader (which appears as another USB device on SAM-BA and AVR109), or the USB bridge starts its UPDI firmware on the same USB identity (JTAG2UPDI). |
 | `uf2-touch-1200` | The same touch, for UF2 bootloaders. `flash` then waits up to 10 seconds for the drive of the bootloader, and opens no serial port after the touch. Only the protocol `uf2` accepts it. |
 | `none` | No reset: the board is already in its bootloader. |
 | `{ custom = [...] }` | A list of steps, each `{ dtr = true, rts = false, wait = "100 ms" }`. `wait` is a number of milliseconds or text such as `"100 ms"` or `"2 s"`, at most 10 s. |

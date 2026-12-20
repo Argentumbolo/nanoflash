@@ -79,7 +79,7 @@ A firmware with its own USB identity, for example the pid.codes identity `0x1209
 it to `application-devices` next to the identity of the Arduino sketch.
 
 An AVR board takes the `.hex` file of the Arduino IDE as its image. `protocol` is `stk500v1` (Uno,
-Nano, Pro Mini), `stk500v2` (Mega 2560) or `avr109` (Leonardo, Micro, Pro Micro) or `jtag2updi` (Nano Every).
+Nano, Pro Mini), `stk500v2` (Mega 2560), `avr109` (Leonardo, Micro, Pro Micro) or `jtag2updi` (Nano Every).
 
 ## Several boards in one manifest
 
