@@ -54,8 +54,12 @@ Arduino's `X` command depends on the chip:
 
 ### AVR
 
+Before accepting a session the backend checks the signature against the protocol: ATmega328P
+for STK500v1, ATmega2560 for STK500v2, ATmega32U4 for AVR109 and ATmega4809 for JTAG2UPDI.
+Recognising a different AVR chip is not enough: addressing and erase rules depend on the pair.
+
 The STK500v1, STK500v2 and AVR109 bootloaders have no usable chip erase: Optiboot ignores it, and
-Arduino never sends it. On AVR, "erased" means "programmed with `0xFF`".
+Arduino never sends it. On these bootloaders, "erased" means "programmed with `0xFF`".
 
 - Optiboot, ATmegaBOOT and Caterina erase each page as they program it. An erase entry or
   `--erase-all` programs `0xFF` over its pages.

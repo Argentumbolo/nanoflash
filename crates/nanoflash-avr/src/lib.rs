@@ -339,6 +339,13 @@ impl<'p, P: PortProvider> AvrBackend<'p, P> {
         let chip = chip::from_signature(signature).ok_or_else(|| Error::UnknownChip {
             detail: format!("signature {}", hexadecimal(&signature)),
         })?;
+        let expected = chip::expected_chip(self.dialect);
+        if chip.name != expected {
+            return Err(Error::WrongChip {
+                detected: chip.name.into(),
+                expected: vec![expected.into()],
+            });
+        }
         let protocol = self.dialect.protocol();
         let usb = self.port()?.identity();
         let erase_order = (self.dialect == Dialect::Stk500v2).then(write::EraseOrder::default);

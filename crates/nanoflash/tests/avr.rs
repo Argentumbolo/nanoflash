@@ -212,6 +212,21 @@ fn unknown_signatures_are_named() {
 }
 
 #[test]
+fn a_known_signature_must_match_the_programming_protocol() {
+    let text = transcript("connect-uno").replace("< 14 1e 95 0f 10", "< 14 1e 96 51 10");
+    let (result, provider, _) =
+        connect_text(&text, Protocol::Stk500v1, None, AvrOptions::default());
+    assert_eq!(
+        result.unwrap_err(),
+        Error::WrongChip {
+            detected: "atmega4809".into(),
+            expected: vec!["atmega328p".into()],
+        }
+    );
+    provider.finish().unwrap();
+}
+
+#[test]
 fn an_unanswered_signature_names_the_command() {
     let text = transcript("connect-uno");
     let cut = text.find("< 14 1e 95 0f 10").unwrap();

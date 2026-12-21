@@ -53,6 +53,16 @@ pub fn from_signature(signature: [u8; 3]) -> Option<&'static Chip> {
     CHIPS.iter().find(|chip| chip.signature == signature)
 }
 
+/// The chip whose addressing and erase rules the dialect implements.
+pub(crate) fn expected_chip(dialect: Dialect) -> &'static str {
+    match dialect {
+        Dialect::Stk500v1 => "atmega328p",
+        Dialect::Stk500v2 => "atmega2560",
+        Dialect::Avr109 => "atmega32u4",
+        Dialect::Jtag2Updi => "atmega4809",
+    }
+}
+
 /// The bytes at the top of the flash that the bootloader of a dialect may occupy. The size
 /// cannot be read back: Optiboot (512 bytes) answers at 115200 baud, ATmegaBOOT (2 KiB) at the
 /// slower rates; the wiring bootloader of the Mega 2560 takes 8 KiB and Caterina 4 KiB.
