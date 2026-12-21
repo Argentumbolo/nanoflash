@@ -100,7 +100,7 @@ pub struct AvrOptions {
     /// on STK500v1. Ignored on AVR109 (whose bootloader talks over USB) and on JTAG2UPDI (which
     /// uses 115200 baud); it is then reported through `Progress::message`.
     pub baud_rate: Option<u32>,
-    /// On AVR109 and JTAG2UPDI, the USB identities the board shows in its bootloader or bridge,
+    /// On AVR109, the USB identities the board shows in its bootloader,
     /// waited for after the 1200-baud touch. When none matches the sketch's, the first is used;
     /// when the list is empty, the built-in rules of Arduino's and SparkFun's boards apply.
     pub bootloader_devices: Vec<DeviceFilter>,
@@ -262,8 +262,8 @@ pub(crate) fn excerpt(bytes: &[u8]) -> String {
 }
 
 impl<'p, P: PortProvider> AvrBackend<'p, P> {
-    /// A backend speaking `protocol` over `port`, which `provider` can reopen once an AVR109 or
-    /// JTAG2UPDI board re-enumerates into its bootloader or bridge. Without a `reset`, STK500v1
+    /// A backend speaking `protocol` over `port`, which `provider` can reopen once an AVR109
+    /// board re-enumerates. JTAG2UPDI keeps the selected port. Without a `reset`, STK500v1
     /// and STK500v2 pulse DTR and RTS and AVR109 and JTAG2UPDI use `touch-1200`; `none` and
     /// `custom` apply to all four, and `touch-1200` to AVR109 and JTAG2UPDI.
     pub fn new(

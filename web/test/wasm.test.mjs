@@ -503,7 +503,8 @@ test("flashes a Nano Every through the same Web Serial port after the touch", as
   const { port, finish } = mockPort(
     transcript("connect-nano-every", "avr") + transcript("write-nano-every", "avr"),
   );
-  restoreNavigator = installNavigator([port]);
+  const other = mockPort("! identity 2341:0058\n");
+  restoreNavigator = installNavigator([other.port, port]);
   const manifest = {
     board: [
       {
@@ -524,6 +525,7 @@ test("flashes a Nano Every through the same Web Serial port after the touch", as
   );
   assert.equal(report.chip.chip, "atmega4809");
   assert.equal(report.verified, true);
+  assert.deepEqual(other.port.log, []);
   finish();
   assert.deepEqual(port.log, ["open 115200", "close", "open 1200", "close", "open 115200", "close"]);
   assert.equal(port.isOpen, false);

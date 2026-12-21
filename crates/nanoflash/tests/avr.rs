@@ -2145,6 +2145,30 @@ fn connects_to_a_nano_every_after_an_unanswered_sign_on() {
 }
 
 #[test]
+fn a_nano_every_keeps_the_selected_port_after_a_custom_reset() {
+    let text = transcript("connect-nano-every").replace(
+        "! identity 2341:0058\n! baud 1200\n! signals dtr=0 rts=0",
+        "! identity 2341:0058 selected\n! signals dtr=1 rts=0\n! sleep 50",
+    );
+    let reset = ResetSequence::Custom(vec![ResetStep {
+        dtr: true,
+        rts: false,
+        wait: Duration::from_millis(50),
+    }]);
+    let (result, provider, _) = connect_text(
+        &text,
+        Protocol::Jtag2Updi,
+        Some(reset),
+        AvrOptions::default(),
+    );
+    assert_eq!(
+        result.unwrap().usb.unwrap().serial_number.as_deref(),
+        Some("selected")
+    );
+    provider.finish().unwrap();
+}
+
+#[test]
 fn a_nano_every_stops_trying_to_sign_on_after_ten_tries() {
     let (result, provider, _) = connect(
         "connect-nano-every-silent",

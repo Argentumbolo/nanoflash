@@ -1,6 +1,7 @@
 //! The 1200-baud touch shared by the bootloaders reached over the USB port of a sketch (SAM-BA
 //! and AVR109): opening the port at 1200 baud with DTR cleared asks the sketch to restart into
 //! its bootloader, which shows another USB identity; the backend then waits for that device.
+//! The Nano Every's JTAG2UPDI bridge instead stays on the selected port.
 
 use alloc::string::ToString;
 use alloc::vec::Vec;
@@ -120,9 +121,9 @@ pub fn in_bootloader(
 }
 
 /// Touches the sketch on `port` and opens the bootloader's port at `baud_rate` in its place,
-/// unless [`in_bootloader`] holds. The Nano Every's 1200-baud touch keeps the selected port.
-/// The port stays in place on an error before the touch, and is
-/// `None` once it was closed for a bootloader that did not appear.
+/// unless [`in_bootloader`] holds. JTAG2UPDI keeps the selected port for every reset sequence;
+/// its caller sets the programming baud rate. For a bootloader that changes ports, the port
+/// stays in place on an error before the touch and is `None` if the new port did not appear.
 pub async fn enter_bootloader<P: PortProvider>(
     port: &mut Option<P::Port>,
     provider: &mut P,
@@ -134,9 +135,9 @@ pub async fn enter_bootloader<P: PortProvider>(
     let Some(current) = port.as_mut() else {
         return Err(Error::from(TransportError::Disconnected));
     };
-    if protocol == Protocol::Jtag2Updi && *reset == ResetSequence::Touch1200 {
-        // Web Serial changes baud by closing and reopening the same browser port object.
-        // Dropping the wrapper instead would leave that port open and unavailable.
+    if protocol == Protocol::Jtag2Updi {
+        // A vendor/product search could select another Nano Every. Web Serial also needs
+        // the original object to close and reopen it when the baud rate changes.
         return touch(current, reset, protocol).await;
     }
     let Some(identity) = current.identity() else {
