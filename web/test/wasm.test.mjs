@@ -498,6 +498,37 @@ test("flashes an Uno from an Intel HEX image", async () => {
   assert.equal(port.isOpen, false);
 });
 
+test("flashes a Nano Every through the same Web Serial port after the touch", async () => {
+  const { flash } = await loadModule("avr");
+  const { port, finish } = mockPort(
+    transcript("connect-nano-every", "avr") + transcript("write-nano-every", "avr"),
+  );
+  restoreNavigator = installNavigator([port]);
+  const manifest = {
+    board: [
+      {
+        identifier: "arduino-nano-every",
+        protocol: "jtag2updi",
+        chip: "atmega4809",
+        layout: "../layouts/nano-every.toml",
+        image: [{ partition: "application", path: "../images/avr-application.hex" }],
+      },
+    ],
+  };
+  const report = await flash(
+    JSON.stringify(manifest),
+    port,
+    FLASH_OPTIONS,
+    (path) => boardFile(path),
+    () => {},
+  );
+  assert.equal(report.chip.chip, "atmega4809");
+  assert.equal(report.verified, true);
+  finish();
+  assert.deepEqual(port.log, ["open 115200", "close", "open 1200", "close", "open 115200", "close"]);
+  assert.equal(port.isOpen, false);
+});
+
 test("flashes a Leonardo through the touch", async () => {
   const { flash } = await loadModule("avr");
   const { sketch, bootloader } = leonardo();

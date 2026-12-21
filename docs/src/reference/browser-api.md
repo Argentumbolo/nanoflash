@@ -20,6 +20,8 @@ package](../how-to/use-the-browser-package.md) shows how to use them.
 | `camelize`, `fromWasm` | Helpers that turn the values of the library into the types of the package. |
 
 `protocol` is `"espressif"`, `"samba"`, `"stk500v1"`, `"stk500v2"`, `"avr109"` or `"jtag2updi"`.
+On the Nano Every the 1200-baud touch uses the selected Web Serial port. The browser closes
+and reopens that same port at 115200 baud without needing a second permission grant.
 The four AVR protocols share the `avr` module.
 
 ## `Prepared`

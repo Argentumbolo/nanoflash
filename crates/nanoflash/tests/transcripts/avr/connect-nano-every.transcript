@@ -4,7 +4,6 @@
 ! identity 2341:0058
 ! baud 1200
 ! signals dtr=0 rts=0
-! reopen 2341:0058
 ! baud 115200
 > 1b 01 00 01 00 00 00 0e 01 4c 16
 > 1b 02 00 01 00 00 00 0e 01 9c 9c

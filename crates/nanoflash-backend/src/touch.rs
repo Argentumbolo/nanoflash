@@ -120,7 +120,8 @@ pub fn in_bootloader(
 }
 
 /// Touches the sketch on `port` and opens the bootloader's port at `baud_rate` in its place,
-/// unless [`in_bootloader`] holds. The port stays in place on an error before the touch, and is
+/// unless [`in_bootloader`] holds. The Nano Every's 1200-baud touch keeps the selected port.
+/// The port stays in place on an error before the touch, and is
 /// `None` once it was closed for a bootloader that did not appear.
 pub async fn enter_bootloader<P: PortProvider>(
     port: &mut Option<P::Port>,
@@ -133,6 +134,11 @@ pub async fn enter_bootloader<P: PortProvider>(
     let Some(current) = port.as_mut() else {
         return Err(Error::from(TransportError::Disconnected));
     };
+    if protocol == Protocol::Jtag2Updi && *reset == ResetSequence::Touch1200 {
+        // Web Serial changes baud by closing and reopening the same browser port object.
+        // Dropping the wrapper instead would leave that port open and unavailable.
+        return touch(current, reset, protocol).await;
+    }
     let Some(identity) = current.identity() else {
         return Ok(());
     };
@@ -202,15 +208,14 @@ async fn touch<S: SerialPort>(
             // The host then reports the device that left with an error that is not always a
             // disconnection (`EPROTO` or `ESHUTDOWN` from the Linux USB serial driver). The wait
             // for the bootloader's device that follows tells whether the touch worked.
-            if port
+            let signals = port
                 .set_signals(Signals {
                     dtr: false,
                     rts: false,
                 })
-                .await
-                .is_err()
-            {
-                return Ok(());
+                .await;
+            if protocol == Protocol::Jtag2Updi {
+                signals?;
             }
         }
         ResetSequence::Custom(steps) => run_steps(port, steps).await?,
