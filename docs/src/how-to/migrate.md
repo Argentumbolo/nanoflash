@@ -107,7 +107,7 @@ $ nanoflash flash --board <manifest> --port <port> --json
 - `-D` (no chip erase) is the default behaviour: pages are erased as they are written.
 - The chip and the protocol come from the manifest. `-b<speed>` is `--baud-rate`. Without it,
   nanoflash tries the usual rates of the bootloader (see [Supported
-  boards](../reference/supported-boards.md#avr-arduino-uno-nano-mega-2560-leonardo)). `-carduino` is
+  boards](../reference/supported-boards.md#avr-arduino-uno-nano-mega-2560-leonardo-nano-every)). `-carduino` is
   `protocol = "stk500v1"` (or `"arduino"`), `-cwiring` is `"stk500v2"` (or `"wiring"`), and
   `-cavr109` is `"avr109"`.
 - The image is the same `.hex` file.
