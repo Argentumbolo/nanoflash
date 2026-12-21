@@ -626,6 +626,14 @@ fn jtag2_message(sequence: u16, body: &[u8]) -> Vec<u8> {
     bytes
 }
 
+fn jtag2_exchange(sequence: u16, body: &[u8], answer: &[u8]) -> String {
+    format!(
+        "> {}\n< {}\n",
+        hexadecimal(&jtag2_message(sequence, body)),
+        hexadecimal(&jtag2_message(sequence, answer))
+    )
+}
+
 /// The pages of `image`, the last one padded with `0xFF`.
 fn pages(image: &[u8], page_size: usize) -> Vec<Vec<u8>> {
     image
@@ -748,14 +756,7 @@ fn session(protocol: Protocol, image: &[u8], page_size: usize) -> String {
                 sequence.set(sequence.get() + 1);
                 sequence.get()
             };
-            let exchange = |body: &[u8], answer: &[u8]| {
-                let sequence = next();
-                format!(
-                    "> {}\n< {}\n",
-                    hexadecimal(&jtag2_message(sequence, body)),
-                    hexadecimal(&jtag2_message(sequence, answer))
-                )
-            };
+            let exchange = |body: &[u8], answer: &[u8]| jtag2_exchange(next(), body, answer);
             let [length_low, length_high] = u16::try_from(page_size).unwrap().to_le_bytes();
             let address = |index: usize| {
                 let [low, middle, high, _] = u32::try_from(0x4000 + index * page_size)
@@ -1268,6 +1269,129 @@ fn erasing_programs_erased_pages() {
         recorder.events,
         [event(Stage::Erasing, 0x7D00, 0x80, 0x100)]
     );
+}
+
+#[test]
+fn a_nano_every_erases_the_whole_flash_with_one_chip_erase() {
+    let text = transcript("connect-nano-every") + &jtag2_exchange(7, &[0x34, 0], &[0x80]);
+    let region = Region {
+        offset: 0,
+        size: 0xC000,
+    };
+    let (result, provider, recorder) = run(&text, Protocol::Jtag2Updi, |backend, progress| {
+        block_on(backend.erase(region, progress))
+    });
+    result.unwrap();
+    provider.finish().unwrap();
+    // The orchestration reports completion, not the backend.
+    assert!(recorder.events.is_empty());
+}
+
+#[test]
+fn a_nano_every_erases_only_the_requested_pages_at_the_end_of_flash() {
+    let text = transcript("connect-nano-every")
+        + &jtag2_exchange(7, &[0x34, 4, 0, 0xff, 0], &[0x80])
+        + &jtag2_exchange(8, &[0x34, 4, 0x80, 0xff, 0], &[0x80]);
+    let region = Region {
+        offset: 0xBF00,
+        size: 0x100,
+    };
+    let (result, provider, recorder) = run(&text, Protocol::Jtag2Updi, |backend, progress| {
+        block_on(backend.erase(region, progress))
+    });
+    result.unwrap();
+    provider.finish().unwrap();
+    assert_eq!(
+        recorder.events,
+        [event(Stage::Erasing, 0xBF00, 0x80, 0x100)]
+    );
+}
+
+#[test]
+fn a_nano_every_erases_the_last_page_again_before_rewriting_it() {
+    let mut text = transcript("connect-nano-every");
+    for (sequence, value) in [(7, 0x00), (9, 0x55)] {
+        text.push_str(&jtag2_exchange(
+            sequence,
+            &[0x34, 4, 0x80, 0xff, 0],
+            &[0x80],
+        ));
+        let mut body = vec![4, 0xc0, 128, 0, 0, 0, 0x80, 0xff, 0, 0, value];
+        body.resize(138, 0xff);
+        text.push_str(&jtag2_exchange(sequence + 1, &body, &[0x80]));
+    }
+    let (result, provider, _) = run(&text, Protocol::Jtag2Updi, |backend, progress| {
+        for value in [0x00, 0x55] {
+            let segment = Segment {
+                label: "last page",
+                offset: 0xBF80,
+                data: &[value],
+            };
+            block_on(backend.write(&[segment], progress))?;
+        }
+        Ok::<_, Error>(())
+    });
+    result.unwrap();
+    provider.finish().unwrap();
+}
+
+#[test]
+fn a_nano_every_rejects_an_image_past_flash_before_erasing() {
+    let segment = Segment {
+        label: "last page",
+        offset: 0xBF80,
+        data: &[0; 129],
+    };
+    let (result, provider, _) = run(
+        &transcript("connect-nano-every"),
+        Protocol::Jtag2Updi,
+        |backend, progress| block_on(backend.write(&[segment], progress)),
+    );
+    assert!(matches!(
+        result,
+        Err(Error::AboveWritableFlash {
+            end: 0xC001,
+            writable_to: 0xC000,
+            ..
+        })
+    ));
+    provider.finish().unwrap();
+}
+
+#[test]
+fn a_nano_every_stops_before_writing_if_chip_or_page_erase_fails() {
+    let manifest = Manifest::from_toml(
+        &(board_text("nano-every")
+            + "\n[[board.image]]\npartition = \"application\"\npath = \"../images/avr-application.hex\"\n"),
+    ).unwrap();
+    let mut source = fixture_source();
+    source.files.insert(
+        "../layouts/nano-every.toml".into(),
+        fixture("layouts/nano-every.toml"),
+    );
+    for (erase_all, command) in [(true, &[0x34, 0][..]), (false, &[0x34, 4, 0, 0x40, 0][..])] {
+        let text = transcript("connect-nano-every")
+            + &jtag2_exchange(7, command, &[0xa0])
+            + &jtag2_exchange(8, &[0x15], &[0x80])
+            + &jtag2_exchange(9, &[8], &[0x80])
+            + &jtag2_exchange(10, &[0], &[0x80])
+            + "! sleep 500\n";
+        let options = FlashOptions {
+            erase_all,
+            ..FlashOptions::default()
+        };
+        let (result, provider) = run_flash_with(
+            &manifest,
+            &text,
+            &mut source,
+            &mut Recorder::default(),
+            &options,
+        );
+        let error = result.unwrap_err();
+        assert!(error.to_string().contains("CMND_XMEGA_ERASE"), "{error}");
+        assert!(error.to_string().contains("RSP_FAILED"), "{error}");
+        provider.finish().unwrap();
+    }
 }
 
 #[test]
