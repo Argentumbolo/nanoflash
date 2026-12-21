@@ -1,0 +1,9 @@
+[[board]]
+identifier = "arduino-nano-every"
+name = "Arduino Nano Every"
+protocol = "jtag2updi"
+chip = "atmega4809"
+layout = "../layouts/nano-every.toml"
+reset = "touch-1200"
+application-devices = [{ vendor = 0x2341, product = 0x0058 }]
+bootloader-devices = [{ vendor = 0x2341, product = 0x0058 }]

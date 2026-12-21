@@ -1,7 +1,7 @@
 //! The WebAssembly modules of the nanoflash web package.
 //!
 //! Every module exports `checkLayout` and `writeLayout`; with the feature of a backend
-//! (`espressif`, `samba`, or `avr` for STK500v1, STK500v2 and AVR109), it also exports `flash`
+//! (`espressif`, `samba`, or `avr` for STK500v1, STK500v2, AVR109 and JTAG2UPDI), it also exports `flash`
 //! and `detect`, which run that backend over Web Serial. The module with the feature `uf2` has no
 //! backend: it exports `buildUf2`, which builds a UF2 file for the user to copy to the drive of a
 //! UF2 bootloader. Values cross as plain JavaScript objects in the serde form of the library (snake_case fields, kebab-case `kind`). A failure is

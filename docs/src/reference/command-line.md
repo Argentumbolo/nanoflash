@@ -225,7 +225,7 @@ Connects to a device and tells what chip it is.
 | --- | --- |
 | `--port <port>` | The serial port. Required, unless `--usb-device`, `--protocol dfu` or `--replay` is given. |
 | `--usb-device <device>` | The USB device of the protocol `dfu`, as for `flash`. By default `--protocol dfu` looks for the only device `0483:df11`. |
-| `--protocol <protocol>` | `espressif`, `samba`, `stk500v1` (alias `arduino`), `stk500v2` (alias `wiring`), `avr109` or `dfu`, when the USB identity of the device does not tell. `dfu` makes `detect` look for a USB device, not a serial port. `--replay` of a USB transcript also takes the USB path, without `--protocol dfu`. |
+| `--protocol <protocol>` | `espressif`, `samba`, `stk500v1` (alias `arduino`), `stk500v2` (alias `wiring`), `avr109`, `jtag2updi` or `dfu`, when the USB identity of the device does not tell. `dfu` makes `detect` look for a USB device, not a serial port. `--replay` of a USB transcript also takes the USB path, without `--protocol dfu`. |
 | `--progress <format>` | `human`, `json` or `quiet`. |
 | `--json` | Print one JSON document instead of sentences. |
 

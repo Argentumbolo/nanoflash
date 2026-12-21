@@ -348,12 +348,19 @@ test("loads the samba backend", async () => {
 
 test("the AVR protocols share one module", async () => {
   // Before any other test of this file loads the avr module.
-  const loads = [loadBackend("stk500v1"), loadBackend("stk500v2"), loadBackend("avr109")];
+  const loads = [
+    loadBackend("stk500v1"),
+    loadBackend("stk500v2"),
+    loadBackend("avr109"),
+    loadBackend("jtag2updi"),
+  ];
   assert.strictEqual(loads[1], loads[0]);
   assert.strictEqual(loads[2], loads[0]);
-  const [stk500v1, stk500v2, avr109] = await Promise.all(loads);
+  assert.strictEqual(loads[3], loads[0]);
+  const [stk500v1, stk500v2, avr109, jtag2updi] = await Promise.all(loads);
   assert.strictEqual(stk500v2, stk500v1);
   assert.strictEqual(avr109, stk500v1);
+  assert.strictEqual(jtag2updi, stk500v1);
   assert.equal(typeof stk500v1.flash, "function");
   assert.notStrictEqual(stk500v1, await loadBackend("samba"));
   // The import ran once: one fetch of its WebAssembly.
@@ -371,22 +378,23 @@ test("prepares an AVR manifest, the arduino and wiring aliases too", async () =>
     board: [
       { identifier: "nano", protocol: "arduino", chip: "atmega328p", image: [] },
       { identifier: "mega", protocol: "wiring", chip: "atmega2560", image: [] },
+      { identifier: "every", protocol: "jtag2-updi", chip: "atmega4809", image: [] },
     ],
   };
   const served = globalThis.fetch;
   globalThis.fetch = async (input) =>
     String(input) === `${BASE}/aliases.json` ? new Response(JSON.stringify(manifest)) : served(input);
-  assert.deepEqual((await prepare(`${BASE}/aliases.json`)).protocols, ["stk500v1", "stk500v2"]);
+  assert.deepEqual((await prepare(`${BASE}/aliases.json`)).protocols, ["stk500v1", "stk500v2", "jtag2updi"]);
 });
 
-test("an unknown protocol names the five", async () => {
+test("an unknown protocol names the six", async () => {
   const manifest = { board: [{ identifier: "b", protocol: "swd", chip: "rp2040", image: [] }] };
   const served = globalThis.fetch;
   globalThis.fetch = async (input) =>
     String(input) === `${BASE}/unknown-protocol.json` ? new Response(JSON.stringify(manifest)) : served(input);
   const error = await rejection(prepare(`${BASE}/unknown-protocol.json`));
   assert.equal(error.kind, "manifest");
-  assert.match(error.message, /"espressif", "samba", "stk500v1", "stk500v2" or "avr109", found "swd"/);
+  assert.match(error.message, /"espressif", "samba", "stk500v1", "stk500v2", "avr109" or "jtag2updi", found "swd"/);
 });
 
 test("flashes an Uno and reports where its bootloader starts", async () => {

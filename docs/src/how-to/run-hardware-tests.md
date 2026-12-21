@@ -366,6 +366,11 @@ What a flash does:
   new serial port; nanoflash waits up to 7 seconds for it (Caterina itself stays in the
   bootloader for only 8 seconds). Then the `S` identifier, signature (`s`), block writes,
   read-back, and `E` to leave.
+- Nano Every (JTAG2UPDI): a 1200-baud touch starts the programming firmware of the USB bridge on the
+  same USB identity (`hardware/nano-every`). Then `CMND_SIGN_ON` (up to 10 tries), the baud rate,
+  the device descriptor, the programming mode and the signature, page erases and writes, read-back,
+  and `CMND_LEAVE_PROGMODE`, `CMND_GO` and `CMND_SIGN_OFF` to leave. Its transcripts are built from
+  the behaviour of the firmware and not recorded on a board.
 
 The Mega 2560 limits its application to `0x0..0x3C000` and the order of its images
 (`hardware/mega2560/layout.toml`): see [What `flash` erases](../explanation/checks-before-erase.md#avr).

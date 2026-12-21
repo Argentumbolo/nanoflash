@@ -26,7 +26,7 @@ No feature is enabled by default. Every feature only adds code.
 | `espressif` | The Espressif ROM loader backend. Implies `flash`. | no |
 | `espressif-stub` | Espressif's flasher stubs (esp-flasher-stub v1.4.1, Apache-2.0 OR MIT, about 57 KB) for every supported chip except the ESP32-P4, and their loading into RAM. The read of the backend uses them, unless the option `no_stub` of `EspressifOptions` (`BackendOptions::no_stub`) is set. The WebAssembly modules of the browser package leave them out. Implies `espressif`. | no |
 | `samba` | The SAM-BA backend of the Arduino Nano 33 BLE and SAMD21 boards. Implies `flash`. | no |
-| `avr` | The STK500v1, STK500v2 and AVR109 backends of Arduino's AVR boards. Implies `flash`. | no |
+| `avr` | The STK500v1, STK500v2, AVR109 and JTAG2UPDI backends of Arduino's AVR boards. Implies `flash`. | no |
 | `elf` | Reading the loadable segments of ELF images, over the `object` crate. Implies `flash`. | no |
 | `uf2` | The UF2 file format: an encoder and a decoder for UF2 files, the table of chip families, the information file of a UF2 bootloader and the traits of its drive. Image preparation reads UF2 images. Implies `flash`. | no |
 | `dfu` | The USB DFU engine (DFU 1.1 and DfuSe) and the orchestration over a USB device: `flash_usb`, `read_usb` and `detect_usb`. Implies `flash`. | no |
@@ -55,7 +55,7 @@ image preparation returns `elf-not-enabled` for an ELF image without the `elf` f
 | `flash` | `flash` | `nanoflash-flash` | Board selection, image preparation and checks (Intel HEX for every protocol, ELF decoded into flat segments or built into Espressif application images by the image source), the flash, read and detect orchestration, `image_build`, and with `uf2`: UF2 images, `image_build_uf2` and `flash_uf2` (a UF2 drive, outside the `Backend` trait), `touch_for_volume`; with `dfu`: `flash_usb`, `read_usb` and `detect_usb` (a USB device, with the partition-versus-page check after the connection). |
 | `espressif` | `espressif` | `nanoflash-espressif` | The ROM loader backend: SLIP, commands, chip table, resets, writes, reads, the loading of a flasher stub into RAM and the read through it (the stubs with `espressif-stub`). |
 | `samba` | `samba` | `nanoflash-samba` | The SAM-BA backend of Arduino's bootloaders: the ASCII commands with Arduino's `X`, `Y` and `Z`, the chip families, writes and CRC-16 checks. |
-| `avr` | `avr` | `nanoflash-avr` | The AVR backend: the chip table, the commands of the STK500v1 (Optiboot, ATmegaBOOT), STK500v2 (Mega 2560) and AVR109 (Caterina) bootloaders, page writes and read-back checks, and the erase order of the Mega 2560. |
+| `avr` | `avr` | `nanoflash-avr` | The AVR backend: the chip table, the commands of the STK500v1 (Optiboot, ATmegaBOOT), STK500v2 (Mega 2560) and AVR109 (Caterina) bootloaders and the JTAG2UPDI bridge of the Nano Every, page writes and read-back checks, and the erase order of the Mega 2560. |
 | `uf2` | `uf2` | `nanoflash-uf2` | The UF2 file format: `encode` and `decode` for the blocks of a file, the table of chip families, `BootloaderInformation` (`INFO_UF2.TXT`), and the traits `Volume` and `VolumeProvider`. |
 | `dfu` | `dfu` | `nanoflash-dfu` | The USB DFU engine over `UsbDevice` and `UsbProvider`: the descriptors, the DfuSe memory layout, the requests and `DfuBackend`, which implements `Backend`. |
 | `native` | `native` | `nanoflash-native` | The host serial port over `serialport`. |

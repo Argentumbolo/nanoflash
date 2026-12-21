@@ -1,0 +1,19 @@
+# Arduino Nano Every running a sketch: the 1200-baud touch, the bridge on the same USB identity at
+# 115200 baud, a first CMND_SIGN_ON that goes unanswered, then the ATmega4809 (signature 1e 96 51).
+# Built from the behaviour of the JTAG2UPDI firmware, not recorded on hardware.
+! identity 2341:0058
+! baud 1200
+! signals dtr=0 rts=0
+! reopen 2341:0058
+! baud 115200
+> 1b 01 00 01 00 00 00 0e 01 4c 16
+> 1b 02 00 01 00 00 00 0e 01 9c 9c
+< 1b 02 00 1d 00 00 00 0e 86 01 01 00 00 00 01 00 00 00 00 00 00 00 00 00 4a 54 41 47 49 43 45 20 6d 6b 49 49 00 d3 01
+> 1b 03 00 03 00 00 00 0e 02 05 07 33 2c
+< 1b 03 00 01 00 00 00 0e 80 a2 88
+> 1b 04 00 f7 00 00 00 0e 0c ..243 80 00 40 39 a2
+< 1b 04 00 01 00 00 00 0e 80 ac 14
+> 1b 05 00 01 00 00 00 0e 14 be 47
+< 1b 05 00 01 00 00 00 0e 80 13 95
+> 1b 06 00 09 00 00 00 0e 05 b4 03 00 00 00 00 11 00 c1 c5
+< 1b 06 00 04 00 00 00 0e 82 1e 96 51 c6 23

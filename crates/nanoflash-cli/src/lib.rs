@@ -128,6 +128,9 @@ enum ProtocolArgument {
     Stk500v2,
     /// AVR109: Arduino Leonardo, Micro, Pro Micro (Caterina).
     Avr109,
+    /// JTAG2UPDI: Arduino Nano Every (ATmega4809).
+    #[value(name = "jtag2updi")]
+    Jtag2Updi,
     /// USB DFU: the system bootloader of an STM32, found by its USB identity, not a serial port.
     Dfu,
 }

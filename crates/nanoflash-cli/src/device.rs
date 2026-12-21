@@ -556,6 +556,7 @@ pub fn detect_command(arguments: &DetectArguments) -> Result<String, Failure> {
                 ProtocolArgument::Stk500v1 => Protocol::Stk500v1,
                 ProtocolArgument::Stk500v2 => Protocol::Stk500v2,
                 ProtocolArgument::Avr109 => Protocol::Avr109,
+                ProtocolArgument::Jtag2Updi => Protocol::Jtag2Updi,
                 ProtocolArgument::Dfu => Protocol::Dfu,
             }),
             progress: progress_format(arguments.reporting.progress, json),

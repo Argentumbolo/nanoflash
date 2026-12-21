@@ -1,8 +1,8 @@
 /**
- * A flashing protocol. Each is spoken by a WebAssembly module of its own, except the three AVR
- * protocols (`stk500v1`, `stk500v2` and `avr109`), which share the `avr` module.
+ * A flashing protocol. Each is spoken by a WebAssembly module of its own, except the four AVR
+ * protocols (`stk500v1`, `stk500v2`, `avr109` and `jtag2updi`), which share the `avr` module.
  */
-export type Protocol = "espressif" | "samba" | "stk500v1" | "stk500v2" | "avr109";
+export type Protocol = "espressif" | "samba" | "stk500v1" | "stk500v2" | "avr109" | "jtag2updi";
 
 /** A WebAssembly module that flashes: the one of each protocol, `avr` for the AVR protocols. */
 export type ModuleName = "espressif" | "samba" | "avr";

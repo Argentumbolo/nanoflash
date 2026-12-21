@@ -19,8 +19,8 @@ package](../how-to/use-the-browser-package.md) shows how to use them.
 | `NanoflashError` | The class of every failure. |
 | `camelize`, `fromWasm` | Helpers that turn the values of the library into the types of the package. |
 
-`protocol` is `"espressif"`, `"samba"`, `"stk500v1"`, `"stk500v2"` or `"avr109"`. The three AVR
-protocols share the `avr` module.
+`protocol` is `"espressif"`, `"samba"`, `"stk500v1"`, `"stk500v2"`, `"avr109"` or `"jtag2updi"`.
+The four AVR protocols share the `avr` module.
 
 ## `Prepared`
 

@@ -34,7 +34,8 @@ and one format.
 ## Why nanoflash
 
 - **One tool for three families.** The Espressif ROM loader, SAM-BA with the Arduino extensions of
-  bossac, and the STK500v1, STK500v2 and AVR109 bootloaders of Arduino's AVR boards.
+  bossac, and the STK500v1, STK500v2 and AVR109 bootloaders and the JTAG2UPDI bridge of Arduino's AVR
+  boards.
 - **Nothing erased before every check passes.** Digests, alignment, overlap, partition sizes, flash
   size and the limits of the bootloader are checked before the first erase, then again against the
   flash that the chip reports.
@@ -144,6 +145,7 @@ full example.
 | Arduino AVR | Uno, Nano, Pro Mini (ATmega328P) | STK500v1 |
 | Arduino AVR | Mega 2560 (ATmega2560) | STK500v2 |
 | Arduino AVR | Leonardo, Micro, Pro Micro (ATmega32U4) | AVR109 |
+| Arduino AVR | Nano Every (ATmega4809) | JTAG2UPDI |
 | UF2 | Raspberry Pi Pico (RP2040), Feather nRF52840, SAMD boards and ESP32 boards with TinyUF2 | Copy of a UF2 file to the drive (accepted, not verified) |
 | USB DFU | STM32 boards in the system bootloader, such as the WeAct Black Pill F411 | DfuSe over USB (checked against a simulator only, not on a board) |
 

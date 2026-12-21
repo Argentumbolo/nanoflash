@@ -34,20 +34,26 @@ use nanoflash_layout::manifest::{Protocol, address_limit};
 use nanoflash_layout::transport::{Duration, PortProvider, SerialPort, TransportError};
 
 /// How long programming a page may take: the bootloader erases the page first.
-const PROGRAM_TIMEOUT: Duration = Duration::from_secs(5);
+pub(crate) const PROGRAM_TIMEOUT: Duration = Duration::from_secs(5);
 
 fn size_of(data: &[u8]) -> u64 {
     u64::try_from(data.len()).unwrap_or(u64::MAX)
 }
 
-fn out_of_range(name: &str, value: u64) -> Error {
+pub(crate) fn out_of_range(name: &str, value: u64) -> Error {
     Error::OutOfRange {
         what: format!("{name} offset"),
         value,
     }
 }
 
-fn report(progress: &mut dyn Progress, stage: Stage, offset: u64, done: u64, total: u64) {
+pub(crate) fn report(
+    progress: &mut dyn Progress,
+    stage: Stage,
+    offset: u64,
+    done: u64,
+    total: u64,
+) {
     progress.report(ProgressEvent {
         stage,
         offset,
@@ -266,6 +272,11 @@ impl<P: PortProvider> AvrBackend<'_, P> {
         region: Region,
         progress: &mut dyn Progress,
     ) -> Result<(), Error> {
+        if self.dialect == Dialect::Jtag2Updi {
+            return self
+                .erase_pages_jtag2updi(bounds.page_size, bounds.flash_size, region, progress)
+                .await;
+        }
         let page = vec![0xFF; bounds.page_length()?];
         let mut offset = region.offset;
         let mut done: u64 = 0;
@@ -368,6 +379,7 @@ impl<P: PortProvider> AvrBackend<'_, P> {
                 self.avr109_command("AVR109 A", &request, COMMAND_TIMEOUT)
                     .await?;
             }
+            Dialect::Jtag2Updi => {}
         }
         Ok(())
     }
@@ -399,6 +411,7 @@ impl<P: PortProvider> AvrBackend<'_, P> {
                 self.avr109_command("AVR109 B", &avr109::write_block(data), PROGRAM_TIMEOUT)
                     .await?;
             }
+            Dialect::Jtag2Updi => self.jtag2updi_write_page(offset, data).await?,
         }
         Ok(())
     }
@@ -437,6 +450,10 @@ impl<P: PortProvider> AvrBackend<'_, P> {
                 }
                 (COMMAND, data)
             }
+            Dialect::Jtag2Updi => (
+                "CMND_READ_MEMORY",
+                self.jtag2updi_read_page(offset, length).await?,
+            ),
         };
         if data.len() != length {
             return Err(Error::InvalidResponse {
@@ -470,6 +487,7 @@ impl<P: PortProvider> AvrBackend<'_, P> {
                 self.avr109_command("AVR109 E", &[avr109::EXIT], COMMAND_TIMEOUT)
                     .await
             }
+            Dialect::Jtag2Updi => self.jtag2updi_leave().await,
         }
     }
 }

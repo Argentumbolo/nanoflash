@@ -93,12 +93,17 @@ pub fn bootloader_filter(
 /// Whether the port of `identity` is the bootloader's already: `none` reset, no USB identity (an
 /// emulator), a listed bootloader identity with a product (a vendor alone also matches the
 /// sketch), an Arduino product without bit 15, or, for AVR109, a SparkFun bootloader product.
+/// JTAG2UPDI is the exception: its bridge keeps the USB identity of the sketch, so only the reset
+/// `none` tells.
 pub fn in_bootloader(
     identity: Option<&UsbIdentity>,
     reset: &ResetSequence,
     devices: &[DeviceFilter],
     protocol: Protocol,
 ) -> bool {
+    if protocol == Protocol::Jtag2Updi {
+        return *reset == ResetSequence::None;
+    }
     let Some(identity) = identity else {
         return true;
     };
@@ -538,5 +543,24 @@ mod tests {
             assert_eq!(result, Ok(()));
             assert_eq!(provider.finish(), Ok(()));
         }
+    }
+
+    #[test]
+    fn a_jtag2updi_bridge_is_touched_unless_the_reset_is_none() {
+        let sketch = usb(0x2341, 0x0058);
+        let listed = [filter(0x2341, 0x0058)];
+        let touch = ResetSequence::Touch1200;
+        assert!(!in_bootloader(
+            Some(&sketch),
+            &touch,
+            &listed,
+            Protocol::Jtag2Updi
+        ));
+        assert!(in_bootloader(
+            Some(&sketch),
+            &ResetSequence::None,
+            &listed,
+            Protocol::Jtag2Updi
+        ));
     }
 }

@@ -1,7 +1,7 @@
 # Supported boards and protocols
 
 nanoflash flashes these chips natively and in the browser. Each protocol is one backend and, in the
-browser, one WebAssembly module (the three AVR protocols share the `avr` module).
+browser, one WebAssembly module (the four AVR protocols share the `avr` module).
 
 ## Summary
 
@@ -13,6 +13,7 @@ browser, one WebAssembly module (the three AVR protocols share the `avr` module)
 | `stk500v1` (alias `arduino`) | `atmega328p` | Arduino Uno, Nano, Pro Mini (Optiboot, ATmegaBOOT) | Read-back | Binary, Intel HEX, ELF |
 | `stk500v2` (alias `wiring`) | `atmega2560` | Arduino Mega 2560 (the wiring bootloader) | Read-back | Binary, Intel HEX, ELF |
 | `avr109` | `atmega32u4` | Arduino Leonardo, Micro, Pro Micro (Caterina) | Read-back | Binary, Intel HEX, ELF |
+| `jtag2updi` | `atmega4809` | Arduino Nano Every | Read-back | Binary, Intel HEX, ELF |
 | `dfu` | `stm32f411` and the other chips whose system bootloader speaks DfuSe (the chip name is the one of the manifest: DFU does not tell it) | STM32 boards in the DFU mode, such as the WeAct Black Pill F411. Checked against a simulator only | Read-back, when the device can upload | Binary, Intel HEX, ELF |
 | `uf2` | `rp2040`, `nrf52840`, `nrf52833`, `samd21`, `samd51`, `esp32-s2`, `esp32-s3`, `esp32-s31`, `esp32-p4`, or `uf2:0x<family>` | Boards with a UF2 bootloader: Raspberry Pi Pico, Adafruit Feather nRF52840, boards with an ESP32-S2, ESP32-S3, ESP32-S31 or ESP32-P4 that run TinyUF2 | None: accepted, not verified | Binary, Intel HEX, ELF, UF2 |
 
@@ -167,7 +168,7 @@ guide [Flash a UF2 board](../how-to/flash-a-uf2-board.md) has the steps.
   its binary shows (not checked on a real board, see [Back up the
   flash](../how-to/back-up-the-flash.md#why-the-nano-33-ble-cannot-read)): `read` refuses it.
 
-## AVR (Arduino Uno, Nano, Mega 2560, Leonardo)
+## AVR (Arduino Uno, Nano, Mega 2560, Leonardo, Nano Every)
 
 - Arduino's AVR boards take the `.hex` file that the Arduino IDE builds.
 - **STK500v1** (Uno, Nano, Pro Mini): a pulse on DTR resets the board into Optiboot or the older
@@ -179,8 +180,17 @@ guide [Flash a UF2 board](../how-to/flash-a-uf2-board.md) has the steps.
   own port (`2341:8036` becomes `2341:0036` on a Leonardo). Caterina goes back to the sketch 8 s
   after the touch, so nanoflash waits 7 s for it natively and 5 s in the browser.
   `--baud-rate` is ignored.
-- Pages are written whole and read back to check them. The bootloader at the top of the flash is
-  never written: `writable_to` is `0x7E00` on an Uno with Optiboot.
+- **JTAG2UPDI** (Nano Every): a 1200-baud touch starts the programming firmware of the USB bridge
+  (the JTAGICE MkII protocol over UPDI, on the same USB identity). The host uses 115200 baud, which
+  `--baud-rate` does not change, and 128-byte flash pages for the ATmega4809. There is no
+  bootloader: the whole 48 KiB is writable, `writable_to` is `0xC000`, and a page is erased before
+  it is written. A bridge that starts at 19200 baud (a stock jtag2updi) is not supported.
+  `CMND_SIGN_ON` is tried up to 10 times, as avrdude does. After the flash, nanoflash sends
+  `CMND_LEAVE_PROGMODE`, `CMND_GO` and `CMND_SIGN_OFF` and waits 500 ms, because the bridge needs
+  that time before a new session. A chip that is locked is reported as such. An erase of the whole
+  flash is one chip erase, which also erases the EEPROM unless the EESAVE fuse is set.
+- Pages are written whole and read back to check them. On the bootloader protocols, the bootloader
+  at the top of the flash is never written: `writable_to` is `0x7E00` on an Uno with Optiboot.
 - The bootloaders have no usable chip erase, so "erased" means "programmed with `0xFF`".
 - `nanoflash read` reads the whole flash page by page, the bootloader included.
 
@@ -193,6 +203,7 @@ Without `--protocol`, `detect` picks the protocol from the USB identity of the p
 | Uno: `2341:0043`, `2341:0001`, `2a03:0043`, `2341:0243`, `2341:006a` and kin | `stk500v1` |
 | Mega 2560: `2341:0010`, `2341:0042` and their `2a03` and `02xx` variants | `stk500v2` |
 | Leonardo, Micro and other ATmega32U4 boards: `2341:8036`, `2341:0036` and kin, with Adafruit's and SparkFun's | `avr109` |
+| Nano Every: `2341:0058` | `jtag2updi` |
 | Any other product of vendor `0x2341` | `samba` |
 | Vendor `0x303a` | `espressif` |
 

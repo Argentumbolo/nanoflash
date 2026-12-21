@@ -9,7 +9,8 @@ byte.
 It flashes the ESP32 family (ESP32, ESP32-S2, ESP32-S3, ESP32-C2, ESP32-C3, ESP32-C5, ESP32-C6,
 ESP32-H2, ESP32-P4) through the Espressif ROM loader, the Arduino Nano 33 BLE and the Arduino SAMD21
 boards through SAM-BA, and Arduino's AVR boards (Uno, Nano, Pro Mini, Mega 2560, Leonardo, Micro,
-Pro Micro) through their STK500v1, STK500v2 and AVR109 bootloaders.
+Pro Micro, Nano Every) through their STK500v1, STK500v2 and AVR109 bootloaders and the JTAG2UPDI
+bridge of the Nano Every.
 
 ## What it does
 

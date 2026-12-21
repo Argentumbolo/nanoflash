@@ -27,9 +27,10 @@ const MODULES: Readonly<Record<Protocol, ModuleName>> = {
   stk500v1: "avr",
   stk500v2: "avr",
   avr109: "avr",
+  jtag2updi: "avr",
 };
 
-/** The WebAssembly module that speaks `protocol`: `avr` for the three AVR protocols. */
+/** The WebAssembly module that speaks `protocol`: `avr` for the four AVR protocols. */
 export function moduleOf(protocol: Protocol): ModuleName | undefined {
   return Object.hasOwn(MODULES, protocol) ? MODULES[protocol] : undefined;
 }

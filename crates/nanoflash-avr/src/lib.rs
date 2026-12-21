@@ -16,8 +16,10 @@ extern crate alloc;
 
 pub(crate) mod avr109;
 pub(crate) mod chip;
+pub(crate) mod jtag2updi;
 pub(crate) mod stk500v1;
 pub(crate) mod stk500v2;
+mod updi;
 mod write;
 
 pub use chip::{CHIPS, Chip};
@@ -43,6 +45,14 @@ const STK500V1_RATES: [u32; 2] = [115_200, 57_600];
 const STK500V2_RATE: u32 = 115_200;
 /// The baud rate the AVR109 bootloader's port is opened at; USB ignores it.
 const AVR109_RATE: u32 = 57_600;
+/// The baud rate of the JTAGICE MkII-compatible JTAG2UPDI bridge.
+const JTAG2UPDI_RATE: u32 = 115_200;
+/// The `CMND_SIGN_ON` tries of JTAG2UPDI, as avrdude's: the bridge may need a moment after the
+/// touch.
+const JTAG2UPDI_SIGN_ON_TRIES: u8 = 10;
+/// How long the Nano Every needs after the end of a session before it answers a new one
+/// (avrdude waits as long).
+const JTAG2UPDI_SETTLE: Duration = Duration::from_millis(500);
 /// The resets at each baud rate before STK500v1 tries the next one.
 const STK500V1_RESETS: u8 = 2;
 /// The `STK_GET_SYNC` tries after each reset.
@@ -101,6 +111,7 @@ enum Dialect {
     Stk500v1,
     Stk500v2,
     Avr109,
+    Jtag2Updi,
 }
 
 impl Dialect {
@@ -109,6 +120,7 @@ impl Dialect {
             Dialect::Stk500v1 => Protocol::Stk500v1,
             Dialect::Stk500v2 => Protocol::Stk500v2,
             Dialect::Avr109 => Protocol::Avr109,
+            Dialect::Jtag2Updi => Protocol::Jtag2Updi,
         }
     }
 }
@@ -130,7 +142,58 @@ impl Session {
     }
 }
 
-/// An STK500v2 message read from the port.
+/// How the messages of a protocol are framed on the port.
+struct Framing {
+    /// The word that names the protocol in an error, with its space after it, or nothing.
+    name: &'static str,
+    /// The first byte of a message.
+    start: u8,
+    /// The bytes before the body.
+    header_length: usize,
+    /// The bytes read before a start byte is seen: the shortest message.
+    shortest: usize,
+    /// The length of the whole message that starts with a header, or why it is not one.
+    message_length: fn(&[u8]) -> Result<usize, String>,
+}
+
+/// The framing of STK500v2.
+const STK500V2_FRAMING: Framing = Framing {
+    name: "",
+    start: stk500v2::START,
+    header_length: stk500v2::HEADER_LENGTH,
+    shortest: stk500v2::HEADER_LENGTH + 1,
+    message_length: |header| {
+        <[u8; stk500v2::HEADER_LENGTH]>::try_from(header)
+            .ok()
+            .and_then(stk500v2::message_length)
+            .ok_or_else(|| {
+                format!(
+                    "the message header {} announces a body over {} bytes",
+                    hexadecimal(header),
+                    stk500v2::MAXIMUM_BODY
+                )
+            })
+    },
+};
+
+/// The framing of JTAG2UPDI.
+const JTAG2UPDI_FRAMING: Framing = Framing {
+    name: "JTAG2 ",
+    start: jtag2updi::START,
+    header_length: jtag2updi::HEADER_LENGTH,
+    shortest: jtag2updi::HEADER_LENGTH,
+    message_length: |header| {
+        jtag2updi::message_length(header).ok_or_else(|| {
+            format!(
+                "the JTAG2 message header {} announces a body over {} bytes",
+                hexadecimal(header),
+                jtag2updi::MAXIMUM_BODY
+            )
+        })
+    },
+};
+
+/// A message read from the port.
 enum Frame {
     /// A whole message, from its start byte to its checksum.
     Message(Vec<u8>),
@@ -166,6 +229,8 @@ pub struct AvrBackend<'p, P: PortProvider> {
     options: AvrOptions,
     /// The sequence number of the next STK500v2 message.
     sequence: u8,
+    /// The sequence number of the next JTAG2UPDI message.
+    jtag_sequence: u16,
     /// Set by a successful `connect`.
     session: Option<Session>,
 }
@@ -211,6 +276,7 @@ impl<'p, P: PortProvider> AvrBackend<'p, P> {
             Protocol::Stk500v1 => Dialect::Stk500v1,
             Protocol::Stk500v2 => Dialect::Stk500v2,
             Protocol::Avr109 => Dialect::Avr109,
+            Protocol::Jtag2Updi => Dialect::Jtag2Updi,
             // Espressif, SAM-BA and a protocol that this match does not know yet.
             _ => {
                 return Err(Error::ProtocolNotEnabled { protocol });
@@ -218,9 +284,11 @@ impl<'p, P: PortProvider> AvrBackend<'p, P> {
         };
         let reset = match (dialect, reset) {
             (Dialect::Avr109, None) => Some(ResetSequence::Touch1200),
+            (Dialect::Jtag2Updi, None) => Some(ResetSequence::Touch1200),
             (_, None) => None,
             (_, Some(sequence @ (ResetSequence::None | ResetSequence::Custom(_))))
-            | (Dialect::Avr109, Some(sequence @ ResetSequence::Touch1200)) => Some(sequence),
+            | (Dialect::Avr109, Some(sequence @ ResetSequence::Touch1200))
+            | (Dialect::Jtag2Updi, Some(sequence @ ResetSequence::Touch1200)) => Some(sequence),
             // `Touch1200` on STK500v1 and STK500v2, `Uf2Touch1200`, `DfuDetach`,
             // `EspressifClassic`, `EspressifUsbSerialJtag`, and a sequence that this match does
             // not know yet.
@@ -238,6 +306,7 @@ impl<'p, P: PortProvider> AvrBackend<'p, P> {
             reset,
             options,
             sequence: 1,
+            jtag_sequence: 1,
             session: None,
         })
     }
@@ -262,6 +331,7 @@ impl<'p, P: PortProvider> AvrBackend<'p, P> {
             Dialect::Stk500v1 => self.connect_stk500v1().await?,
             Dialect::Stk500v2 => self.connect_stk500v2().await?,
             Dialect::Avr109 => self.connect_avr109(progress).await?,
+            Dialect::Jtag2Updi => self.connect_jtag2_updi(progress).await?,
         };
         let chip = chip::from_signature(signature).ok_or_else(|| Error::UnknownChip {
             detail: format!("signature {}", hexadecimal(&signature)),
@@ -511,10 +581,16 @@ impl<'p, P: PortProvider> AvrBackend<'p, P> {
         })
     }
 
-    /// Reads one STK500v2 message: skips at most [`SKIP_BUDGET`] bytes until its start, then
-    /// reads its header and as many bytes as it announces, never past its end.
+    /// Reads one STK500v2 message.
     async fn read_message(&mut self, timeout: Duration) -> Result<Frame, Error> {
+        self.read_frame(timeout, &STK500V2_FRAMING).await
+    }
+
+    /// Reads one message of `framing`: skips at most [`SKIP_BUDGET`] bytes until its start, then
+    /// reads its header and as many bytes as it announces, never past its end.
+    async fn read_frame(&mut self, timeout: Duration, framing: &Framing) -> Result<Frame, Error> {
         let port = self.port()?;
+        let name = framing.name;
         let mut buffer = [0_u8; READ_CHUNK];
         let mut skipped: usize = 0;
         let mut message: Vec<u8> = Vec::new();
@@ -525,8 +601,8 @@ impl<'p, P: PortProvider> AvrBackend<'p, P> {
             // whatever follows a start byte in it is still part of that message.
             let wanted = match length {
                 Some(length) => length.saturating_sub(message.len()),
-                None if message.is_empty() => stk500v2::HEADER_LENGTH + 1,
-                None => stk500v2::HEADER_LENGTH.saturating_sub(message.len()),
+                None if message.is_empty() => framing.shortest,
+                None => framing.header_length.saturating_sub(message.len()),
             }
             .min(READ_CHUNK);
             let chunk = buffer.get_mut(..wanted).unwrap_or_default();
@@ -536,11 +612,11 @@ impl<'p, P: PortProvider> AvrBackend<'p, P> {
                     Frame::Silent
                 } else if message.is_empty() {
                     Frame::Broken(format!(
-                        "{skipped} bytes came without the start of a message (1b)"
+                        "{skipped} bytes came without the start of a {name}message (1b)"
                     ))
                 } else {
                     Frame::Broken(format!(
-                        "the message stopped after {} bytes: {}",
+                        "the {name}message stopped after {} bytes: {}",
                         message.len(),
                         excerpt(&message)
                     ))
@@ -548,11 +624,11 @@ impl<'p, P: PortProvider> AvrBackend<'p, P> {
             }
             let mut bytes = chunk.get(..count).unwrap_or_default();
             if message.is_empty() {
-                let start = bytes.iter().position(|byte| *byte == stk500v2::START);
+                let start = bytes.iter().position(|byte| *byte == framing.start);
                 skipped = skipped.saturating_add(start.unwrap_or(count));
                 if skipped > SKIP_BUDGET {
                     return Ok(Frame::Broken(format!(
-                        "more than {SKIP_BUDGET} bytes came without the start of a message (1b)"
+                        "more than {SKIP_BUDGET} bytes came without the start of a {name}message (1b)"
                     )));
                 }
                 let Some(start) = start else {
@@ -562,18 +638,12 @@ impl<'p, P: PortProvider> AvrBackend<'p, P> {
             }
             message.extend_from_slice(bytes);
             if length.is_none()
-                && let Some(header) = message
-                    .get(..stk500v2::HEADER_LENGTH)
-                    .and_then(|header| <[u8; stk500v2::HEADER_LENGTH]>::try_from(header).ok())
+                && let Some(header) = message.get(..framing.header_length)
             {
-                let Some(whole) = stk500v2::message_length(header) else {
-                    return Ok(Frame::Broken(format!(
-                        "the message header {} announces a body over {} bytes",
-                        hexadecimal(&header),
-                        stk500v2::MAXIMUM_BODY
-                    )));
-                };
-                length = Some(whole);
+                match (framing.message_length)(header) {
+                    Ok(whole) => length = Some(whole),
+                    Err(text) => return Ok(Frame::Broken(text)),
+                }
             }
             if let Some(length) = length
                 && message.len() >= length

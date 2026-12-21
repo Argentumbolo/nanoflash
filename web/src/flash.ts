@@ -11,10 +11,21 @@ import type {
   SerialPortLike,
 } from "./types.js";
 
-const PROTOCOLS: readonly Protocol[] = ["espressif", "samba", "stk500v1", "stk500v2", "avr109"];
+const PROTOCOLS: readonly Protocol[] = [
+  "espressif",
+  "samba",
+  "stk500v1",
+  "stk500v2",
+  "avr109",
+  "jtag2updi",
+];
 
 /** The other names a manifest may give a protocol, as Arduino's `boards.txt` does. */
-const ALIASES: Readonly<Record<string, Protocol>> = { arduino: "stk500v1", wiring: "stk500v2" };
+const ALIASES: Readonly<Record<string, Protocol>> = {
+  arduino: "stk500v1",
+  wiring: "stk500v2",
+  "jtag2-updi": "jtag2updi",
+};
 
 /** The protocol `value` names in a manifest, if it names one. */
 function protocolNamed(value: unknown): Protocol | undefined {
@@ -148,7 +159,7 @@ function read(value: unknown): Reading {
     const protocol = protocolNamed(board["protocol"]);
     if (protocol === undefined) {
       throw manifestError(
-        `the protocol of the board "${identifier}" must be "espressif", "samba", "stk500v1", "stk500v2" or "avr109", found ${JSON.stringify(board["protocol"])}`,
+        `the protocol of the board "${identifier}" must be "espressif", "samba", "stk500v1", "stk500v2", "avr109" or "jtag2updi", found ${JSON.stringify(board["protocol"])}`,
       );
     }
     if (!protocols.includes(protocol)) protocols.push(protocol);

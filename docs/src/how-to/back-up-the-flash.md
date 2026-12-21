@@ -65,6 +65,7 @@ needs no alignment: nanoflash reads whole pages and keeps the bytes that you ask
 | Protocol | Reads | How |
 | --- | --- | --- |
 | `stk500v1`, `stk500v2`, `avr109` | The whole flash, the bootloader included. | One read command for each page. |
+| `jtag2updi` | The whole flash (the Nano Every has no bootloader). | One `CMND_READ_MEMORY` for each page. |
 | `samba`, SAMD21 chips | The whole flash, the bootloader included. | The `R` command, 63 bytes at a time. A CRC-16 (`Z`) of every block of 4 KiB checks the bytes. |
 | `samba`, `nrf52840` (Nano 33 BLE) | Nothing. | The bootloader has no command that reads the flash, as far as its binary shows (see below). Read it with a debug probe. |
 | `espressif` | The whole flash, the bootloader included. Nothing in secure download mode. | Through Espressif's flasher stub, which nanoflash loads into the RAM of the chip: the stub command `READ_FLASH`, in frames of 4096 bytes, at most 256 KiB for each command. The stub sends the MD5 digest of the data of each command, and nanoflash compares it with its own digest. With `--no-stub`, on the ESP32-P4, and when the stub does not start: the ROM command `READ_FLASH_SLOW`, 64 bytes at a time. An MD5 digest (`SPI_FLASH_MD5`) of every chunk of 64 KiB checks the bytes. |

@@ -1137,6 +1137,23 @@ fn fmt_no_bootloader(
                 "no AVR109 bootloader answered on the port: press the reset button of the board once (its LED pulses for 8 s in the bootloader), then try again with the port it shows",
             ),
         },
+        Protocol::Jtag2Updi => match (waited_for, reset) {
+            (Some(filter), Some("touch-1200")) => write!(
+                formatter,
+                "no bridge device matching {filter} appeared after the 1200-baud touch: unplug the board, plug it in again and try again"
+            ),
+            (Some(filter), Some(reset)) => write!(
+                formatter,
+                "no bridge device matching {filter} appeared after the reset sequence \"{reset}\" of the board: check the reset sequence of the board in the manifest, or unplug the board, plug it in again and try again"
+            ),
+            (Some(filter), None) => write!(
+                formatter,
+                "no bridge device matching {filter} appeared after the reset: unplug the board, plug it in again and try again"
+            ),
+            (None, _) => formatter.write_str(
+                "no JTAG2UPDI bridge answered on the port: unplug the board, plug it in again and try again with the port it shows",
+            ),
+        },
         Protocol::Stk500v1 | Protocol::Stk500v2 => {
             let name = if *protocol == Protocol::Stk500v1 {
                 "STK500v1"
@@ -1570,6 +1587,17 @@ mod tests {
         assert_eq!(
             silent.to_string(),
             "no AVR109 bootloader answered on the port: press the reset button of the board once (its LED pulses for 8 s in the bootloader), then try again with the port it shows"
+        );
+        let every = Error::NoBootloader {
+            waited_for: Some("2341:0058".into()),
+            reset: Some("touch-1200"),
+            protocol: Protocol::Jtag2Updi,
+            rates: Vec::new(),
+        };
+        assert_eq!(every.class(), ErrorClass::Device);
+        assert_eq!(
+            every.to_string(),
+            "no bridge device matching 2341:0058 appeared after the 1200-baud touch: unplug the board, plug it in again and try again"
         );
         let optiboot = Error::NoBootloader {
             waited_for: None,

@@ -543,7 +543,7 @@ test("a read-back difference is a verification error", async () => {
   assert.equal(port.isOpen, false);
 });
 
-test("the avr module speaks the three AVR protocols, and only them", async () => {
+test("the avr module speaks the four AVR protocols, and only them", async () => {
   const { detect } = await loadModule("avr");
   const { port } = mockPort("");
   const error = await rejection(detect(port, JSON.stringify({ protocol: "samba" }), () => {}));

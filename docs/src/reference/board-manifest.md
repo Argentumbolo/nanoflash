@@ -42,7 +42,7 @@ partition = "nvs"
 | --- | --- | --- |
 | `identifier` | yes | The board, as `--board-identifier`, `boardIdentifier` and `board-identifier` of the Cargo metadata name it. |
 | `name` | no | A name for people. |
-| `protocol` | yes | `espressif`, `samba`, `stk500v1` (alias `arduino`), `stk500v2` (alias `wiring`), `avr109` or `uf2`. The aliases are the names of Arduino's `boards.txt`. |
+| `protocol` | yes | `espressif`, `samba`, `stk500v1` (alias `arduino`), `stk500v2` (alias `wiring`), `avr109`, `jtag2updi` (alias `jtag2-updi`) or `uf2`. The aliases are the names of Arduino's `boards.txt`, except `jtag2-updi`. |
 | `chip` | yes | The chip. See [Supported boards](supported-boards.md). |
 | `layout` | no | The layout file, relative to the manifest, or a URL in the browser. Without a layout, images are placed by offset only. |
 | `reset` | no | The reset sequence. See [Reset sequences](#reset-sequences). |
@@ -100,7 +100,7 @@ Image formats:
     from 0 for the address limit of the protocol, spanning at most 32 MiB. The lowest address must
     equal the offset of the image plus the `base-address` (`misplaced-elf`). The segments of an AVR
     file from `0x800000` (the data, EEPROM, fuse and lock spaces of avr-gcc) are not written and are
-    named in an `elf-segments-not-written` warning. This applies to the three AVR protocols and to
+    named in an `elf-segments-not-written` warning. This applies to the four AVR protocols and to
     any file whose machine is AVR.
   - On the Espressif protocol, the bootloader boots application images, not flat segments. The ELF
     file is checked, then the image source builds its application image through
@@ -139,14 +139,13 @@ size = "24 KiB"
 | --- | --- |
 | `espressif-classic` | DTR and RTS through a UART bridge, as on most ESP32 boards. |
 | `espressif-usb-serial-jtag` | The USB-Serial-JTAG peripheral of the ESP32-S3, ESP32-C3 and later chips. |
-| `touch-1200` | Open the port at 1200 baud and clear DTR: the sketch restarts into its bootloader, which appears as another USB device. SAM-BA and AVR109 boards. |
+| `touch-1200` | Open the port at 1200 baud and clear DTR: the sketch restarts into its bootloader, which appears as another USB device. SAM-BA, AVR109 and JTAG2UPDI boards. |
 | `uf2-touch-1200` | The same touch, for UF2 bootloaders. `flash` then waits up to 10 seconds for the drive of the bootloader, and opens no serial port after the touch. Only the protocol `uf2` accepts it. |
 | `none` | No reset: the board is already in its bootloader. |
 | `{ custom = [...] }` | A list of steps, each `{ dtr = true, rts = false, wait = "100 ms" }`. `wait` is a number of milliseconds or text such as `"100 ms"` or `"2 s"`, at most 10 s. |
 
-Without `reset`, the backend chooses the usual sequence of its protocol: `touch-1200` on SAM-BA and
-AVR109,
-and on Espressif `espressif-usb-serial-jtag` for the USB identity `303a:1001`, else
+Without `reset`, the backend chooses the usual sequence of its protocol: `touch-1200` on SAM-BA,
+AVR109 and JTAG2UPDI, and on Espressif `espressif-usb-serial-jtag` for the USB identity `303a:1001`, else
 `espressif-classic`. The STK500 boards (Uno, Nano, Pro Mini,
 Mega 2560) are reset by a pulse on DTR. A sequence that does not apply to the protocol is refused
 (`unsupported-reset`).

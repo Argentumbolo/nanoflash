@@ -1,0 +1,10 @@
+[flash]
+size = "48 KiB"
+base-address = 0x0
+alignment = 0x80
+
+[[partition]]
+name = "application"
+role = "firmware"
+offset = 0x0
+size = 0xC000

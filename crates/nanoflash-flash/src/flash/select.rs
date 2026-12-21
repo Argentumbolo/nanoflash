@@ -12,6 +12,8 @@ use nanoflash_layout::transport::UsbIdentity;
 /// `boards.txt` does not list is left out, so `2A03:0242` is not here) and the SparkFun, LilyPad
 /// and Adafruit vendors. Other Arduino products run SAM-BA.
 const ARDUINO_AVR: &[(u16, u16, Protocol)] = &[
+    // Arduino Nano Every (MegaAVR-0, JTAG2UPDI).
+    (0x2341, 0x0058, Protocol::Jtag2Updi),
     // `uno`: Optiboot.
     (0x2341, 0x0043, Protocol::Stk500v1),
     (0x2341, 0x0001, Protocol::Stk500v1),
@@ -436,6 +438,7 @@ path = "a.bin"
     #[test]
     fn arduino_avr_identities_pick_their_protocol() {
         for (vendor, product, protocol) in [
+            (0x2341, 0x0058, Some(Protocol::Jtag2Updi)),
             (0x2341, 0x0043, Some(Protocol::Stk500v1)),
             (0x2a03, 0x0042, Some(Protocol::Stk500v2)),
             (0x2341, 0x8036, Some(Protocol::Avr109)),

@@ -44,6 +44,7 @@ The backends are:
 | STK500v1 | Arduino Uno, Nano, Pro Mini (Optiboot, ATmegaBOOT) |
 | STK500v2 | Arduino Mega 2560 (the wiring bootloader) |
 | AVR109 | Arduino Leonardo, Micro, Pro Micro (Caterina) |
+| JTAG2UPDI | Arduino Nano Every (the JTAGICE mkII protocol of its USB bridge, over UPDI) |
 | USB DFU (DfuSe), over USB | STM32 system bootloader, such as the WeAct Black Pill F411 |
 
 UF2 is a copy of one file to a drive. CMSIS-DAP and Nordic serial DFU come later. See
@@ -138,7 +139,7 @@ web component. See [Browser API](../reference/browser-api.md).
 ## The web layer
 
 - `nanoflash-web` builds one WebAssembly module per backend with `wasm-bindgen-cli`: `core`
-  (layouts), `espressif`, `samba`, and `avr` for the three AVR protocols. Each flashing module
+  (layouts), `espressif`, `samba`, and `avr` for the four AVR protocols. Each flashing module
   contains the core and its backend only.
 - The npm package exposes `prepare(manifestUrl)`, whose `flash(options)` asks for the port inside
   the click, `detect()`, the layout functions, and `loadBackend(protocol)`, which imports the right

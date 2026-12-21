@@ -62,7 +62,7 @@ impl<'p, P: PortProvider> Backends<'p, P> {
                 SambaBackend::new(port, provider, reset, options).map(Backends::Samba)
             }
             #[cfg(feature = "avr")]
-            Protocol::Stk500v1 | Protocol::Stk500v2 | Protocol::Avr109 => {
+            Protocol::Stk500v1 | Protocol::Stk500v2 | Protocol::Avr109 | Protocol::Jtag2Updi => {
                 let options = AvrOptions {
                     baud_rate: options.baud_rate,
                     bootloader_devices: options.bootloader_devices.clone(),

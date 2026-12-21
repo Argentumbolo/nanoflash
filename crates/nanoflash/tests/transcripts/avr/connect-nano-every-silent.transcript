@@ -1,0 +1,16 @@
+# Arduino Nano Every whose bridge never answers CMND_SIGN_ON: ten tries, then the error
+! identity 2341:0058
+! baud 1200
+! signals dtr=0 rts=0
+! reopen 2341:0058
+! baud 115200
+> 1b 01 00 01 00 00 00 0e 01 4c 16
+> 1b 02 00 01 00 00 00 0e 01 9c 9c
+> 1b 03 00 01 00 00 00 0e 01 23 1d
+> 1b 04 00 01 00 00 00 0e 01 2d 81
+> 1b 05 00 01 00 00 00 0e 01 92 00
+> 1b 06 00 01 00 00 00 0e 01 42 8a
+> 1b 07 00 01 00 00 00 0e 01 fd 0b
+> 1b 08 00 01 00 00 00 0e 01 4f ba
+> 1b 09 00 01 00 00 00 0e 01 f0 3b
+> 1b 0a 00 01 00 00 00 0e 01 20 b1

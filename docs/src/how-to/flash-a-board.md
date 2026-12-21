@@ -99,6 +99,8 @@ verified
 - **Mega 2560** (`stk500v2`): its bootloader limits the order of the images. See [What `flash`
   erases](../explanation/checks-before-erase.md#avr).
 - **Leonardo, Micro, Pro Micro** (`avr109`): a 1200-baud touch starts Caterina on its own port.
+- **Nano Every** (`jtag2updi`): a 1200-baud touch starts the programming firmware of its USB bridge,
+  on the same USB identity. There is no bootloader: the whole 48 KiB of flash is written.
 
 When the bootloader does not answer, press the reset button just before flashing: the bootloader of
 the Uno listens for only about a second after a reset. On the Leonardo, press reset once (the LED
