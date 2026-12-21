@@ -118,14 +118,14 @@ impl<P: PortProvider> AvrBackend<'_, P> {
     }
 
     /// Touches the sketch so that the bridge starts its JTAG2UPDI firmware, signs on, enters the
-    /// programming mode of the chip and reads its signature. avrdude opens the port at 19200 baud
+    /// programming mode of the chip. avrdude opens the port at 19200 baud
     /// and then sets 115200 with `CMND_SET_PARAMETER`; the bridge of the Nano Every answers at
     /// 115200 from the start (checked on a board), so the port is opened at 115200 and the
     /// bridge is told the same. A stock jtag2updi, which starts at 19200, is not supported.
-    pub(crate) async fn connect_jtag2_updi(
+    pub(crate) async fn jtag2updi_enter(
         &mut self,
         progress: &mut dyn Progress,
-    ) -> Result<([u8; 3], u32), Error> {
+    ) -> Result<(), Error> {
         if self.options.baud_rate.is_some() {
             progress.message("JTAG2UPDI uses 115200 baud");
         }
@@ -166,8 +166,10 @@ impl<P: PortProvider> AvrBackend<'_, P> {
             &[jtag2updi::CMND_ENTER_PROGMODE],
             PROGRAM_TIMEOUT,
         )
-        .await?;
+        .await
+    }
 
+    pub(crate) async fn jtag2updi_signature(&mut self) -> Result<([u8; 3], u32), Error> {
         let signature = self
             .jtag2updi_command(
                 "CMND_READ_MEMORY",

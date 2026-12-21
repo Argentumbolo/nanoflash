@@ -187,7 +187,9 @@ guide [Flash a UF2 board](../how-to/flash-a-uf2-board.md) has the steps.
   it is written. A bridge that starts at 19200 baud (a stock jtag2updi) is not supported.
   `CMND_SIGN_ON` is tried up to 10 times, as avrdude does. After the flash, nanoflash sends
   `CMND_LEAVE_PROGMODE`, `CMND_GO` and `CMND_SIGN_OFF` and waits 500 ms, because the bridge needs
-  that time before a new session. A chip that is locked is reported as such. An erase of the whole
+  that time before a new session. If reading or checking the signature fails after entering
+  programming mode, nanoflash attempts the same shutdown and reports the original error.
+  A chip that is locked is reported as such. An erase of the whole
   flash is one chip erase, which also erases the EEPROM unless the EESAVE fuse is set.
 - Pages are written whole and read back to check them. On the bootloader protocols, the bootloader
   at the top of the flash is never written: `writable_to` is `0x7E00` on an Uno with Optiboot.

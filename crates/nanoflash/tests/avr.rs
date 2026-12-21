@@ -2203,14 +2203,59 @@ fn a_nano_every_stops_trying_to_sign_on_after_ten_tries() {
     provider.finish().unwrap();
 }
 
-#[test]
-fn a_nano_every_leaves_its_session_and_settles() {
-    // CMND_LEAVE_PROGMODE, CMND_GO and CMND_SIGN_OFF, each answered `RSP_OK`, then 500 ms.
-    let lines = "> 1b 07 00 01 00 00 00 0e 15 58 5d\n< 1b 07 00 01 00 00 00 0e 80 7c 9e\n\
+// CMND_LEAVE_PROGMODE, CMND_GO and CMND_SIGN_OFF after the signature request.
+const NANO_EVERY_LEAVE: &str = "> 1b 07 00 01 00 00 00 0e 15 58 5d\n< 1b 07 00 01 00 00 00 0e 80 7c 9e\n\
                  > 1b 08 00 01 00 00 00 0e 08 8e 27\n< 1b 08 00 01 00 00 00 0e 80 ce 2f\n\
                  > 1b 09 00 01 00 00 00 0e 00 79 2a\n< 1b 09 00 01 00 00 00 0e 80 71 ae\n\
                  ! sleep 500\n";
-    let text = transcript("connect-nano-every") + lines;
+
+#[test]
+fn a_nano_every_leaves_programming_mode_on_an_incompatible_signature() {
+    let text = transcript("connect-nano-every");
+    let (request, _) = text.split_once("< 1b 06 00").unwrap();
+    let reply = hexadecimal(&jtag2_message(6, &[0x82, 0x1e, 0x95, 0x0f]));
+    let text = format!("{request}< {reply}\n{NANO_EVERY_LEAVE}");
+    let (result, provider, messages) =
+        connect_text(&text, Protocol::Jtag2Updi, None, AvrOptions::default());
+    assert_eq!(
+        result.unwrap_err(),
+        Error::WrongChip {
+            detected: "atmega328p".into(),
+            expected: vec!["atmega4809".into()],
+        }
+    );
+    assert!(messages.is_empty());
+    provider.finish().unwrap();
+}
+
+#[test]
+fn a_failed_leave_does_not_hide_a_nano_every_signature_timeout() {
+    let text = transcript("connect-nano-every");
+    let (request, _) = text.split_once("< 1b 06 00").unwrap();
+    let (leave, _) = NANO_EVERY_LEAVE.split_once('<').unwrap();
+    let (result, provider, messages) = connect_text(
+        &format!("{request}{leave}"),
+        Protocol::Jtag2Updi,
+        None,
+        AvrOptions::default(),
+    );
+    assert_eq!(
+        result.unwrap_err(),
+        Error::NoResponse {
+            command: "CMND_READ_MEMORY"
+        }
+    );
+    assert!(
+        messages
+            .iter()
+            .any(|text| text.contains("CMND_LEAVE_PROGMODE"))
+    );
+    provider.finish().unwrap();
+}
+
+#[test]
+fn a_nano_every_leaves_its_session_and_settles() {
+    let text = transcript("connect-nano-every") + NANO_EVERY_LEAVE;
     let (result, provider, _) = run(&text, Protocol::Jtag2Updi, |backend, _| {
         block_on(backend.reset_to_application())
     });

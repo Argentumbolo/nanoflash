@@ -330,12 +330,32 @@ impl<'p, P: PortProvider> AvrBackend<'p, P> {
     /// rate through `progress.message`), and tries `CMND_SIGN_ON` up to ten times.
     pub async fn connect(&mut self, progress: &mut dyn Progress) -> Result<ChipInformation, Error> {
         self.session = None;
-        let (signature, baud_rate) = match self.dialect {
-            Dialect::Stk500v1 => self.connect_stk500v1().await?,
-            Dialect::Stk500v2 => self.connect_stk500v2().await?,
-            Dialect::Avr109 => self.connect_avr109(progress).await?,
-            Dialect::Jtag2Updi => self.connect_jtag2_updi(progress).await?,
+        let result = match self.dialect {
+            Dialect::Stk500v1 => self.connect_stk500v1().await,
+            Dialect::Stk500v2 => self.connect_stk500v2().await,
+            Dialect::Avr109 => self.connect_avr109(progress).await,
+            Dialect::Jtag2Updi => {
+                self.jtag2updi_enter(progress).await?;
+                self.jtag2updi_signature().await
+            }
         };
+        let result = result.and_then(|(signature, rate)| self.start_session(signature, rate));
+        if result.is_err()
+            && self.dialect == Dialect::Jtag2Updi
+            && let Err(error) = self.jtag2updi_leave().await
+        {
+            progress.message(&format!(
+                "could not leave JTAG2UPDI programming mode: {error}"
+            ));
+        }
+        result
+    }
+
+    fn start_session(
+        &mut self,
+        signature: [u8; 3],
+        baud_rate: u32,
+    ) -> Result<ChipInformation, Error> {
         let chip = chip::from_signature(signature).ok_or_else(|| Error::UnknownChip {
             detail: format!("signature {}", hexadecimal(&signature)),
         })?;
